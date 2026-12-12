@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { CircleAlert, Loader2 } from 'lucide-react'
 import * as THREE from 'three'
 import { Canvas } from '@react-three/fiber'
-import { ContactShadows, Edges, Grid, Html, Line, OrbitControls } from '@react-three/drei'
+import { ContactShadows, Grid, Html, Line, OrbitControls } from '@react-three/drei'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { scene, color } from '../../design/tokens'
 import type { Analysis } from '../domain/analyze'
 import { centroid, inwardNormal } from '../domain/geom'
-import { flatShape, mergeRuns, planToWorld, stack } from './geometry'
+import { flatShape, mergeRuns, outlines, planToWorld, stack } from './geometry'
 import { GOOGLE_KEY, GoogleTiles, type TilesStatus } from './GoogleTiles'
 
 function useDisposable<T extends THREE.BufferGeometry | null>(make: () => T, deps: unknown[]): T {
@@ -53,35 +54,49 @@ function Road({ a, width, overlay = false }: { a: Analysis; width: number; overl
 }
 
 function EnvelopeVolume({ a }: { a: Analysis }) {
-  const low = useDisposable(() => stack(mergeRuns(a.envelope.low)), [a.envelope])
-  const high = useDisposable(() => stack(mergeRuns(a.envelope.high)), [a.envelope])
+  const lowParts = useMemo(() => mergeRuns(a.envelope.low), [a.envelope])
+  const highParts = useMemo(() => mergeRuns(a.envelope.high), [a.envelope])
+  const low = useDisposable(() => stack(lowParts), [lowParts])
+  const high = useDisposable(() => stack(highParts), [highParts])
+  const lowEdges = useDisposable(() => outlines(lowParts), [lowParts])
+  const highEdges = useDisposable(() => outlines(highParts), [highParts])
   return (
     <group>
       {low && (
         <mesh geometry={low} renderOrder={2}>
           <meshStandardMaterial color={scene.glass} transparent opacity={0.16} depthWrite={false} side={THREE.DoubleSide} />
-          <Edges threshold={20} color={color.accentInk} transparent opacity={0.35} />
         </mesh>
       )}
+      <lineSegments geometry={lowEdges} renderOrder={3}>
+        <lineBasicMaterial color={color.accentInk} transparent opacity={0.35} depthWrite={false} />
+      </lineSegments>
       {high && (
         <mesh geometry={high} renderOrder={2}>
           <meshStandardMaterial color={scene.glass} transparent opacity={0.1} depthWrite={false} side={THREE.DoubleSide} />
-          <Edges threshold={20} color={color.accentInk} transparent opacity={0.22} />
         </mesh>
       )}
+      <lineSegments geometry={highEdges} renderOrder={3}>
+        <lineBasicMaterial color={color.accentInk} transparent opacity={0.22} depthWrite={false} />
+      </lineSegments>
     </group>
   )
 }
 
 function Massing({ a, id }: { a: Analysis; id: 'A' | 'B' }) {
   const d = a.designs.find((x) => x.id === id)!
-  const geo = useDisposable(() => stack(d.floors.map((f) => ({ poly: f.poly, z0: f.z0, z1: f.z1 - 0.25 }))), [d])
+  const parts = useMemo(() => d.floors.map((f) => ({ poly: f.poly, z0: f.z0, z1: f.z1 - 0.25 })), [d])
+  const geo = useDisposable(() => stack(parts), [parts])
+  const edges = useDisposable(() => outlines(parts, 15), [parts])
   if (!geo) return null
   return (
-    <mesh geometry={geo} castShadow receiveShadow renderOrder={1}>
-      <meshStandardMaterial color={d.pass ? scene.clay : '#F3E3E4'} roughness={scene.clayRoughness} metalness={0} />
-      <Edges threshold={15} color={scene.edge} transparent opacity={scene.edgeOpacity + 0.1} />
-    </mesh>
+    <group>
+      <mesh geometry={geo} castShadow receiveShadow renderOrder={1}>
+        <meshStandardMaterial color={d.pass ? scene.clay : '#F3E3E4'} roughness={scene.clayRoughness} metalness={0} />
+      </mesh>
+      <lineSegments geometry={edges} renderOrder={1}>
+        <lineBasicMaterial color={scene.edge} transparent opacity={scene.edgeOpacity + 0.1} />
+      </lineSegments>
+    </group>
   )
 }
 
@@ -102,6 +117,11 @@ const INITIAL_TARGET: [number, number, number] = [2, 42, -2]
 export function Stage({ analysis, selected, roadWidth }: { analysis: Analysis | null; selected: 'A' | 'B'; roadWidth: number }) {
   const [site3d, setSite3d] = useState(!!GOOGLE_KEY)
   const [tilesStatus, setTilesStatus] = useState<TilesStatus | null>(null)
+  const [tilesFailed, setTilesFailed] = useState(false)
+  const onTiles = (st: TilesStatus) => {
+    if (st.failed) { setTilesFailed(true); setSite3d(false); setTilesStatus(null) } else setTilesStatus(st)
+  }
+  const chooseView = (v: boolean) => { setSite3d(v); if (v) { setTilesStatus(null); setTilesFailed(false) } }
   const { light } = scene
   const controls = useRef<OrbitControlsImpl>(null)
   const c = analysis ? centroid(analysis.ring) : ([0, 0] as [number, number])
@@ -146,7 +166,7 @@ export function Stage({ analysis, selected, roadWidth }: { analysis: Analysis | 
         shadow-camera-bottom={-120}
         shadow-camera-far={400}
       />
-      {site3d && analysis && <GoogleTiles plot={analysis.ring} onStatus={setTilesStatus} />}
+      {site3d && analysis && <GoogleTiles plot={analysis.ring} onStatus={onTiles} />}
       {!site3d && (
       <>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
@@ -168,10 +188,22 @@ export function Stage({ analysis, selected, roadWidth }: { analysis: Analysis | 
       {!site3d && <ContactShadows position={[c[0], 0.04, -c[1]]} scale={220} opacity={scene.contactShadow.opacity} blur={scene.contactShadow.blur} far={80} />}
       <OrbitControls ref={controls} makeDefault enableDamping target={INITIAL_TARGET} maxPolarAngle={Math.PI / 2 - 0.05} minDistance={25} maxDistance={900} />
     </Canvas>
+      {site3d && !tilesStatus?.ready && (
+        <div role="status" className="glass pointer-events-none absolute left-1/2 top-20 z-10 flex -translate-x-1/2 items-center gap-2 rounded-pill px-3 py-1.5 text-small text-ink md:top-24">
+          <Loader2 size={14} strokeWidth={1.75} className="animate-spin text-accent-ink motion-reduce:animate-none" /> Loading the 3D city
+        </div>
+      )}
+      {tilesFailed && (
+        <div role="alert" className="glass pointer-events-auto absolute left-1/2 top-20 z-10 flex max-w-[90%] -translate-x-1/2 items-center gap-2 rounded-pill py-1.5 pl-3 pr-1.5 text-small text-ink md:top-24">
+          <CircleAlert size={14} strokeWidth={1.75} className="shrink-0 text-danger" />
+          <span>The real-site 3D could not load, so this is the plain model.</span>
+          <button type="button" onClick={() => chooseView(true)} className="rounded-pill bg-ink px-3 py-1 text-micro font-semibold text-ink-inverse">Retry</button>
+        </div>
+      )}
       {GOOGLE_KEY && (
-        <div className="pointer-events-auto absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-pill bg-surface/90 p-1 shadow-soft backdrop-blur">
+        <div role="radiogroup" aria-label="3D view" className="pointer-events-auto absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-pill bg-surface/90 p-1 shadow-soft backdrop-blur">
           {[{ v: true, label: 'Real site' }, { v: false, label: 'Plain' }].map((o) => (
-            <button key={o.label} type="button" onClick={() => setSite3d(o.v)}
+            <button key={o.label} type="button" role="radio" aria-checked={site3d === o.v} onClick={() => chooseView(o.v)}
               className={`rounded-pill px-3 py-1 text-small font-medium transition-colors duration-150 ${site3d === o.v ? 'bg-ink text-ink-inverse' : 'text-ink-2 hover:text-ink'}`}>
               {o.label}
             </button>

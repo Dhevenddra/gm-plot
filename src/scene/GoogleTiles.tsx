@@ -29,6 +29,8 @@ const DEG = Math.PI / 180
 export interface TilesStatus {
   attributions: string
   ready: boolean
+  /** the tileset itself could not be loaded (key, quota or network) */
+  failed?: boolean
 }
 
 export function GoogleTiles({ plot, onStatus }: { plot: Ring; onStatus?: (s: TilesStatus) => void }) {
@@ -107,6 +109,8 @@ export function GoogleTiles({ plot, onStatus }: { plot: Ring; onStatus?: (s: Til
       invalidate()
     }
     const onRoot = () => { rootLoaded.current = true; syncFlatten() }
+    const onError = () => { if (!rootLoaded.current) onStatus?.({ attributions: '', ready: false, failed: true }) }
+    tiles.addEventListener('load-error', onError)
     tiles.addEventListener('needs-render', kick)
     tiles.addEventListener('needs-update', kick)
     tiles.addEventListener('load-model', kick)
@@ -118,6 +122,7 @@ export function GoogleTiles({ plot, onStatus }: { plot: Ring; onStatus?: (s: Til
       tiles.removeEventListener('load-model', kick)
       tiles.removeEventListener('load-root-tileset', onRoot)
       tiles.removeEventListener('tiles-load-end', onLoaded)
+      tiles.removeEventListener('load-error', onError)
       tiles.group.removeFromParent()
       tiles.dispose()
     }

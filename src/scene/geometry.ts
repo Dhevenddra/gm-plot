@@ -54,3 +54,29 @@ export function mergeRuns(parts: { poly: MultiPolygon; z0: number; z1: number }[
   }
   return out.map(({ poly, z0, z1 }) => ({ poly, z0, z1 }))
 }
+
+/**
+ * Edge lines straight from the plan outlines (cheap; no triangle hashing like EdgesGeometry):
+ * each ring at z0 and z1, plus a vertical at every corner that turns more than `cornerDeg`.
+ */
+export function outlines(parts: { poly: MultiPolygon; z0: number; z1: number }[], cornerDeg = 20): THREE.BufferGeometry {
+  const pos: number[] = []
+  const cosLim = Math.cos((cornerDeg * Math.PI) / 180)
+  const seg = (x1: number, y1: number, z1: number, x2: number, y2: number, z2: number) => pos.push(x1, z1, -y1, x2, z2, -y2)
+  for (const { poly, z0, z1 } of parts) {
+    for (const pg of poly) for (const r of pg) {
+      const n = r.length
+      for (let i = 0; i < n; i++) {
+        const [ax, ay] = r[(i - 1 + n) % n], [bx, by] = r[i], [cx, cy] = r[(i + 1) % n]
+        seg(bx, by, z0, cx, cy, z0)
+        seg(bx, by, z1, cx, cy, z1)
+        const ux = bx - ax, uy = by - ay, vx = cx - bx, vy = cy - by
+        const cos = (ux * vx + uy * vy) / ((Math.hypot(ux, uy) * Math.hypot(vx, vy)) || 1)
+        if (cos < cosLim) seg(bx, by, z0, bx, by, z1)
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  return g
+}

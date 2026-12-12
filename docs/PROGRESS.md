@@ -1,6 +1,6 @@
 # PROGRESS — one screen, overwritten each checkpoint
 
-**Phase:** Rough edges worked (T+~4:30). Deadline Mon 14 Dec 12:52 IST.
+**Phase:** Polish pass live (T+~5:15). Next: /review. Deadline Mon 14 Dec 12:52 IST.
 **Live URL:** https://gm-plot-feasibility.vercel.app
 **Repo:** github.com/Dhevenddra/gm-plot (private)
 **Receipt:** —
@@ -12,6 +12,7 @@
 - Demo plot is a real lot: OSM car park on Soi Sukhumvit 3, 3,880 m², 91 m frontage, 18 m road (DEC-022).
 - Design B: stepped tower reaches FAR (7.6–7.8 of 8), held at 30,000 m² on roads < 18 m (DEC-023). 21 checks.
 - Tower polish: no plates under 300 m², penthouse takes the remainder, B at FAR 7.94–7.98; analysis in a Web Worker (DEC-024).
+- Polish: two-tone intro + hint, results lead with max GFA → A/B switch → selected design → rules; phone bottom sheet; error card with retry; 3D loading chip and tiles-failure fallback; keyboard edge stepping and radio groups; cheap outline edges (drag stalls 11 → 1).
 - Security: allowlist tightened (npm install / curl now ask), .env* and secrets reads denied.
 
 ## Next (each via /feature)
