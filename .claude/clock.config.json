@@ -1,0 +1,16 @@
+{
+  "label": "GM",
+  "durationHours": 48,
+  "milestones": [
+    { "at": 0.75, "name": "Brief digested" },
+    { "at": 3.5, "name": "Research + scope locked" },
+    { "at": 5.5, "name": "Skeleton live" },
+    { "at": 11, "name": "Vertical slice" },
+    { "at": 18.5, "name": "Sleep ends — Sunday build" },
+    { "at": 25, "name": "Feature complete" },
+    { "at": 29, "name": "Polish pass" },
+    { "at": 32, "name": "Write-up facts + review" },
+    { "at": 34, "name": "v1 submitted" },
+    { "at": 43, "name": "Buffer closes (resubmit)" }
+  ]
+}

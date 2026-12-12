@@ -1,0 +1,9 @@
+.env
+.env.*
+.claude/state
+.claude/settings.local.json
+transcripts
+shots
+node_modules
+dist
+.idea

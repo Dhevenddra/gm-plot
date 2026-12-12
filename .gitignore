@@ -1,0 +1,35 @@
+# Harness — private
+.claude/state/
+.claude/settings.local.json
+transcripts/*
+!transcripts/.gitkeep
+shots/
+
+# Secrets
+.env
+.env.*
+*.local.json
+
+# Build
+node_modules/
+dist/
+.vercel/
+*.tsbuildinfo
+playwright-report/
+test-results/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Vite (merged from scaffold)
+logs
+*.log
+npm-debug.log*
+dist-ssr
+*.local
+
+.vercel
