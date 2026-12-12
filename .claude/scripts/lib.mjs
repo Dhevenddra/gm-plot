@@ -92,6 +92,8 @@ export function state(root, now = Date.now()) {
 export function redact(text) {
   return text
     .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email]')
+    .replace(/\b(?:sk-|AKIA|ghp_|gho_|github_pat_|AIza|eyJ)[A-Za-z0-9._-]{8,}/g, '[key]')
+    .replace(/\b(key|token|secret|password)\s*[:=]\s*\S+/gi, '$1=[redacted]')
     .replace(/\b[0-9a-fA-F]{24,}\b/g, '[key]')
     .replace(/\b[A-Za-z0-9_-]{32,}\b/g, '[key]')
     .replace(/\+?\d[\d\s().-]{8,}\d/g, (m) => {

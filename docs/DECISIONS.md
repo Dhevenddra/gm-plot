@@ -146,3 +146,16 @@ Never edit an old entry's call. If a decision changes, add a new entry and mark 
 ## DEC-018 — Scope confirmed
 - When: T+01:10 (Sat 14:02 IST) · Status: CONFIRMED
 - Call: Dhevenddra confirmed docs/SCOPE.md as written; DEC-006…017 now stand as CONFIRMED. The demo site is Claude's pick (Sukhumvit soi near a BTS station), zone to be verified (SCOPE R2).
+
+## DEC-019 — Geometry: own capsule offsets + Clipper2 booleans
+- When: T+02:10 (Sat 15:02 IST) · Status: MADE
+- Context: setbacks need exact per-edge distance offsets of any plot shape. `polygon-clipping` crashed ("Unable to find segment") on overlapping offsets; `clipper2-js` InflatePaths returned wrong shapes (a 2 m inset of a rectangle came back skewed; 6 m buffers came out as 3 m), found by exact-area tests.
+- Call: build offsets ourselves as capsules (all points within d of an edge) and use only Clipper2's integer boolean ops (difference, intersection) at mm precision. Setback = distance to the boundary, so convex corners stay sharp and reflex corners round, which is what the law's "distance from the boundary" means.
+- Why: correct by construction, robust, and ~30–60 ms for the full pipeline on the demo plot.
+- Revisit if: profiles show the capsule unions are the bottleneck on very complex plots.
+
+## DEC-020 — Design fitting: shrink-to-fit with a scan + bisection
+- When: T+02:10 · Status: MADE
+- Context: each design must maximise floor area while meeting FAR and the binding open-space rule; feasibility is not monotone (a large inset empties the plate).
+- Call: A = low-rise floors (< 23 m) on the low-rise footprint, uniformly inset until open space and FAR pass. B = a 3-floor podium on the 6 m high-rise footprint + a tower plate (~35% of the plot, 350–1,400 m²), stacked until FAR, the height plane, or a 60% plate cut stops it. The smallest feasible inset is found by a 1 m scan, then bisection.
+- Revisit if: a stepped tower (upper setbacks following the plane) is needed to reach full FAR on deep plots.

@@ -24,6 +24,8 @@ const wait = Number(opt('wait', 1500));
 const root = findRoot();
 const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 const out = path.resolve(root, opt('out', `shots/${stamp}${mobile ? '-mobile' : ''}.png`));
+const shotsDir = path.resolve(root, 'shots');
+if (!out.startsWith(shotsDir + path.sep) || !out.endsWith('.png')) { console.error('--out must be a .png inside shots/'); process.exit(1); }
 fs.mkdirSync(path.dirname(out), { recursive: true });
 
 const browser = await chromium.launch({
