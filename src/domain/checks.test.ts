@@ -97,6 +97,37 @@ describe('designs: floor areas add up and stay inside the envelope', () => {
   })
 })
 
+describe('design B reaches full FAR with a stepped tower (DEC-023)', () => {
+  // the real demo lot on Soi Sukhumvit 3, in local metres (≈ OSM way 1458426117), road on edge 5, 18 m
+  const LOT: Ring = [[-20.3, 38.4], [-30.2, -20.6], [-2.7, -25.5], [5.7, -27.0], [1.8, -50.8], [18.6, -54.3], [35.4, 35.4]]
+  const cases: [string, Ring, number, number][] = [
+    ['reference R, 12 m road', R, 12, 0],
+    ['reference R, 16 m road', R, 16, 0],
+    ['demo lot, 18 m road', LOT, 18, 5],
+  ]
+  for (const [name, ring, road, edge] of cases) {
+    it(`${name}: GFA ≥ max − one tower plate, and it still passes`, () => {
+      const a = run(ring, road, edge)
+      const B = a.designs[1]
+      const plate = Math.max(...B.floors.filter((f) => f.kind === 'tower').map((f) => f.area))
+      expect(B.gfa).toBeLessThanOrEqual(a.rules.maxGfa + 1e-6)
+      expect(B.gfa).toBeGreaterThanOrEqual(a.rules.maxGfa - plate)
+      expect(B.open).toBeGreaterThanOrEqual(B.openRequired - 1e-6)
+      expect(B.pass).toBe(true)
+    })
+  }
+})
+
+describe('MR 33 ข้อ ๒: a tower on a 10–18 m road stays at or under 30,000 m²', () => {
+  it('demo lot on a 12 m road: B holds at ≤ 30,000 m² and passes', () => {
+    const LOT: Ring = [[-20.3, 38.4], [-30.2, -20.6], [-2.7, -25.5], [5.7, -27.0], [1.8, -50.8], [18.6, -54.3], [35.4, 35.4]]
+    const B = run(LOT, 12, 5).designs[1]
+    expect(B.gfa).toBeLessThanOrEqual(30_000)
+    expect(B.gfa).toBeGreaterThan(29_000)
+    expect(B.pass).toBe(true)
+  })
+})
+
 describe('invariants', () => {
   it('shrinking the plot never increases the allowed GFA', () => {
     const big = run(R), small = run([[0, 0], [40, 0], [40, 40], [0, 40]])

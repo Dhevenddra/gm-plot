@@ -97,7 +97,7 @@ function HeightLabel({ a, id }: { a: Analysis; id: 'A' | 'B' }) {
   )
 }
 
-const INITIAL_TARGET: [number, number, number] = [4, 32, -2]
+const INITIAL_TARGET: [number, number, number] = [2, 42, -2]
 
 export function Stage({ analysis, selected, roadWidth }: { analysis: Analysis | null; selected: 'A' | 'B'; roadWidth: number }) {
   const [site3d, setSite3d] = useState(!!GOOGLE_KEY)
@@ -129,7 +129,7 @@ export function Stage({ analysis, selected, roadWidth }: { analysis: Analysis | 
       dpr={[1, 2]}
       flat
       frameloop="demand"
-      camera={{ position: [150, 135, 215], fov: 35, near: 0.5, far: 5000 }}
+      camera={{ position: [175, 150, 255], fov: 35, near: 0.5, far: 5000 }}
       gl={{ preserveDrawingBuffer: true, antialias: true }}
     >
       <color attach="background" args={[scene.background]} />

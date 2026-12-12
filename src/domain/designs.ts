@@ -122,15 +122,30 @@ export function designLowRise(i: DesignInput): Design {
   return finish(i, 'A', 'Low-rise block', r.floors, r.req, false, t === null ? 'No low-rise footprint satisfies the open-space and FAR rules on this plot.' : undefined)
 }
 
-// ---------- Design B: podium + tower ----------
+// ---------- Design B: podium + stepped tower (DEC-020, DEC-023) ----------
 const PODIUM_FLOORS = 3
+/** Smallest tower plate we would build (m²); also never below 20% of the tower's base plate. */
+const MIN_TOWER_PLATE = 150
+/** Slimmest tower plate we aim for (m²) before widening it to reach the FAR. */
+const SLIM_TOWER_PLATE = 350
+/** MR 33 ข้อ ๒: above 30,000 m² the road must be ≥ 18 m wide (≥ 10 m below that). */
+const MR33_BIG_GFA = 30_000
 
-function buildTower(i: DesignInput, tp: number, towerInset: number): Floor[] {
+/** The floor area the tower aims for: the FAR limit, held at 30,000 m² when the road is under 18 m. */
+const gfaTarget = (i: DesignInput) => (i.roadWidthM < 18 ? Math.min(i.rules.maxGfa, MR33_BIG_GFA) : i.rules.maxGfa)
+
+/**
+ * Podium on the high-rise footprint inset by tp; tower on it inset by ti. Every floor is cut by
+ * the height plane at its top, so the tower steps back from the road as it rises. It stops at an
+ * unbuildable sliver, at the FAR limit (no floor may overshoot it), or at 240 m.
+ */
+function buildTower(i: DesignInput, tp: number, ti: number): Floor[] {
   const { rules, ring, roadEdge, roadWidthM, envelope } = i
+  const cap = gfaTarget(i)
   const { groundFloorM: g, floorToFloorM: f } = rules.type
   const podiumBase = inset(envelope.highFootprint, tp)
-  const towerBase = inset(envelope.highFootprint, Math.max(tp, towerInset))
-  const towerBaseArea = multiArea(towerBase)
+  const towerBase = inset(envelope.highFootprint, Math.max(tp, ti))
+  const minPlate = Math.max(MIN_TOWER_PLATE, 0.2 * multiArea(towerBase))
   const floors: Floor[] = []
   let gfa = 0
   for (let k = 0; ; k++) {
@@ -139,14 +154,17 @@ function buildTower(i: DesignInput, tp: number, towerInset: number): Floor[] {
     const isPodium = k < PODIUM_FLOORS
     const poly = planeSlice(isPodium ? podiumBase : towerBase, ring, roadEdge, roadWidthM, z1)
     const area = multiArea(poly)
-    if (area < 30 || (!isPodium && area < 0.6 * towerBaseArea)) break
-    if (gfa + area > rules.maxGfa) break
+    if (area < 30 || (!isPodium && area < minPlate)) break
+    if (gfa + area > cap) break
     if (z1 > 240) break
     floors.push({ z0, z1, poly, area, kind: k === 0 ? 'ground' : isPodium ? 'podium' : 'tower' })
     gfa += area
   }
   return floors
 }
+
+const sumArea = (fl: Floor[]) => fl.reduce((s, x) => s + x.area, 0)
+const maxTowerPlate = (fl: Floor[]) => fl.filter((x) => x.kind === 'tower').reduce((m, x) => Math.max(m, x.area), 0)
 
 export function designTower(i: DesignInput): Design {
   const { plotArea, rules, envelope } = i
@@ -157,22 +175,43 @@ export function designTower(i: DesignInput): Design {
       rules.highRiseReasons.length ? `High-rise not allowed: ${rules.highRiseReasons.join('; ')}.` : 'No buildable area after the 6 m high-rise clearances.')
     return r
   }
-  // Tower plate target: a slender floor plate, 35% of the plot, between 350 and 1,400 m².
-  const target = Math.min(1400, Math.max(350, 0.35 * plotArea))
-  const towerInset = searchMin((s) => multiArea(inset(envelope.highFootprint, s)) <= target, 0, 40, 14) ?? 0
+  const high = envelope.highFootprint
 
-  const evalAt = (tp: number) => {
-    const floors = buildTower(i, tp, towerInset)
-    const gfa = floors.reduce((s, fl) => s + fl.area, 0)
-    const largest = floors.reduce((m, fl) => Math.max(m, fl.area), 0)
-    const covered = floors[0]?.area ?? 0
-    const top = floors.length ? floors[floors.length - 1].z1 : 0
-    const req = openRequirement(i, gfa, largest, top >= HIGH_RISE_M)
-    return { floors, req, ok: floors.length > 0 && plotArea - covered >= req.value }
+  // 1. Podium: the largest one whose open space meets the requirement at full FAR
+  //    (worst case: at FAR 8 the 4%-of-GFA rule asks for 32% of the plot).
+  const podiumOk = (tp: number) => {
+    const covered = multiArea(inset(high, tp))
+    if (covered <= 0) return false
+    return plotArea - covered >= openRequirement(i, rules.maxGfa, covered, true).value
   }
-  const tp = searchMin((x) => evalAt(x).ok, 0, 40, 14)
-  const r = evalAt(tp ?? 0)
-  return finish(i, 'B', name, r.floors, r.req, true, tp === null ? 'No podium footprint satisfies the open-space rules.' : undefined)
+  const tp = searchMin(podiumOk, 0, 40, 14)
+  if (tp === null) {
+    return finish(i, 'B', name, buildTower(i, 0, 0), { value: 0, binding: '' }, true, 'No podium footprint satisfies the open-space rules.')
+  }
+
+  const target = gfaTarget(i)
+  // 2. Tower: the slimmest plate (largest inset) whose stepped tower reaches the FAR within one floor.
+  const reachesFar = (ti: number) => {
+    const fl = buildTower(i, tp, ti)
+    return sumArea(fl) >= target - maxTowerPlate(fl)
+  }
+  const slimInset = searchMin((s) => multiArea(inset(high, s)) <= SLIM_TOWER_PLATE, tp, 40, 14) ?? tp
+  // GFA grows as the plate widens (smaller inset), so bisect for the largest inset that still reaches.
+  let ti = tp // widest tower if nothing slimmer gets there
+  if (reachesFar(slimInset)) ti = slimInset
+  else if (reachesFar(tp)) {
+    let lo = tp, hi = slimInset
+    for (let k = 0; k < 8; k++) { const mid = (lo + hi) / 2; if (reachesFar(mid)) lo = mid; else hi = mid }
+    ti = lo
+  }
+  const floors = buildTower(i, tp, ti)
+  const gfa = sumArea(floors)
+  const req = openRequirement(i, gfa, floors.reduce((m, x) => Math.max(m, x.area), 0), true)
+  const short = gfa < target - maxTowerPlate(floors)
+  const held = target < rules.maxGfa
+  return finish(i, 'B', name, floors, req, true,
+    short ? 'The height plane and the 6 m clearances stop the tower short of the full FAR on this plot.'
+      : held ? `Held at ${int(MR33_BIG_GFA)} m²: above that MR 33 ข้อ ๒ needs a road of 18 m or more.` : undefined)
 }
 
 // ---------- shared: metrics + checklist ----------
@@ -198,7 +237,7 @@ function finish(i: DesignInput, id: 'A' | 'B', name: string, floors: Floor[], re
     { id: 'plane', label: '2:1 height plane', clause: 'MR 55 ข้อ ๔๔', required: `h ≤ 2 × (${fmt(roadWidthM)} + d)`, actual: 'every floor inside the plane', pass: floors.length > 0 },
   ]
   if (tower) {
-    const roadNeed = gfa > 30_000 ? 18 : 10
+    const roadNeed = gfa > MR33_BIG_GFA ? 18 : 10
     c.push({ id: 'hr-road', label: 'High-rise road access', clause: 'MR 33 ข้อ ๒', required: `road ≥ ${roadNeed} m, frontage ≥ 12 m`, actual: `road ${fmt(roadWidthM)} m, frontage ${fmt(frontageM)} m`, pass: roadWidthM >= roadNeed && frontageM >= 12 })
     c.push({ id: 'hr-far', label: 'High-rise FAR cap', clause: 'MR 33 ข้อ ๕', required: '≤ 10 : 1', actual: farUsed.toFixed(2), pass: farUsed <= 10 })
   } else {

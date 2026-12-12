@@ -173,3 +173,10 @@ Never edit an old entry's call. If a decision changes, add a new entry and mark 
 - Call: OpenStreetMap way 1458426117, a surface car park of 3,880 m² (7 sides) whose east edge runs 91 m along Soi Sukhumvit 3 (Nana Nuea), chosen by an Overpass search for open lots of 1,200–9,000 m² whose longest edge lies within 25 m of a named soi. ORIGIN moved to its centre. Road width 18 m: OSM tags the soi as 4 lanes, one-way, with separate sidewalks, and the lot edge is 9.5 m from the centreline (an estimate; the slider changes it). Geometry © OpenStreetMap contributors (ODbL).
 - Why: a vacant lot shows the flattened site honestly, the frontage is long enough for MR 33 (≥ 12 m on a ≥ 10 m road) so both designs are in play, and the shape is irregular.
 - Revisit if: the zone check (R2) puts this lot outside ย.10, in which case pick the next candidate or switch the zone.
+
+## DEC-023 — Design B: stepped tower sized to reach the FAR
+- When: T+04:00 (Sat 16:52 IST) · Status: CONFIRMED (Dhevenddra asked for it)
+- Context: under DEC-020 the tower used a fixed plate (35% of the plot) and stopped when the height plane cut 40% of it, so B stalled at FAR 6.4–7.2 on deep plots.
+- Call: (1) the podium is the largest inset of the 6 m high-rise footprint whose open space meets the requirement at full FAR (at FAR 8 the 4%-of-GFA rule asks for 32% of the plot, more than MR 33's 30%); (2) every tower floor is cut by the 2:1 plane at its top, so the tower steps back from the road as it rises, stopping at a sliver (< max(150 m², 20% of the base plate)), at 240 m or at the GFA target; (3) the tower plate is the slimmest (≥ 350 m² aim) that reaches the target within one floor, found by bisection on the inset; (4) on a road under 18 m the target is held at 30,000 m², since MR 33 ข้อ ๒ needs an 18 m road above that.
+- Result: reference R reaches FAR 7.63 (12 m road) and 7.67 (16 m); the demo lot reaches 7.76; ~130 ms per full analysis.
+- Revisit if: setting back the whole tower face (rather than slicing each floor) proves more buildable, or a residual partial top floor should count.

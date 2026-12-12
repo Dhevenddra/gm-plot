@@ -109,7 +109,7 @@ function DesignCard({ d, selected, onSelect }: { d: Design; selected: boolean; o
         <span className="text-small text-ink-2">m² floor area</span>
       </div>
       <p className="mt-1 text-small text-ink-2">{d.summary} · FAR {d.farUsed.toFixed(2)} · open space {int(d.open)} m²</p>
-      {d.note && <p className="mt-2 text-small text-danger">{d.note}</p>}
+      {d.note && <p className={`mt-2 text-small ${d.pass ? 'text-ink-2' : 'text-danger'}`}>{d.note}</p>}
       {selected && (
         <>
           <ul className="mt-3 divide-y divide-line border-t border-line">{d.checklist.map((c) => <CheckRow key={c.id} c={c} />)}</ul>
