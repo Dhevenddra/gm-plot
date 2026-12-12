@@ -3,7 +3,7 @@ import { useApp } from '../state/store'
 import type { Analysis, AnalysisResult } from '../domain/analyze'
 import type { Design } from '../domain/designs'
 import { toRaiNganWah } from '../domain/geo'
-import { fmt, int, TYPES, type BuildingType } from '../domain/rules'
+import { fmt, int, TYPES, ZONES, type BuildingType, type ZoneCode } from '../domain/rules'
 import { MapEditor } from './MapEditor'
 
 const Label = ({ children }: { children: React.ReactNode }) => (
@@ -48,7 +48,7 @@ export function InputPanel({ result }: { result: AnalysisResult }) {
       </div>
 
       <div>
-        <Label>Site · Soi Sukhumvit 3 · zone ย.10 (assumed)</Label>
+        <Label>Site · Soi Sukhumvit 3, Bangkok</Label>
         <div className="mt-1 flex items-baseline gap-2">
           <span className="text-h3 font-medium tabular-nums">{result.ok ? `${int(area)} m²` : '—'}</span>
           {result.ok && <span className="text-small text-ink-2">{rnw.text} rai-ngan-wah</span>}
@@ -89,6 +89,15 @@ export function InputPanel({ result }: { result: AnalysisResult }) {
             <IconButton label="Next edge as road" onClick={() => s.setRoadEdge((s.roadEdge + 1) % n)}><ChevronRight size={16} strokeWidth={1.75} /></IconButton>
           </span>
         </div>
+      </div>
+
+      <div>
+        <Label>Zone (Bangkok Comprehensive Plan 2013)</Label>
+        <div className="mt-2">
+          <Segmented<ZoneCode> label="Zone" value={s.zone} onChange={s.setZone}
+            options={(['พ.5', 'ย.10'] as ZoneCode[]).map((z) => ({ v: z, label: <>{z}<span className="font-normal opacity-70">· FAR {ZONES[z].far}</span></> }))} />
+        </div>
+        <p className="mt-1.5 text-small text-ink-2">{ZONES[s.zone].name}{s.zone === 'พ.5' ? ' · the sample lot’s zone on the 2013 plan map' : ''}</p>
       </div>
 
       <div>

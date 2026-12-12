@@ -187,3 +187,20 @@ describe('a repeated corner does not move the road edge', () => {
     expect(run(dup, 18, 6).frontage).toBeCloseTo(run(LOT, 18, 5).frontage, 6)
   })
 })
+
+describe('zone พ.5 (Plan 2556 ข้อ ๒๒): FAR 10, OSR 3%: the demo lot’s zone (DEC-026)', () => {
+  const LOT: Ring = [[-20.3, 38.4], [-30.2, -20.6], [-2.7, -25.5], [5.7, -27.0], [1.8, -50.8], [18.6, -54.3], [35.4, 35.4]]
+  const r = analyzeLocal(LOT, 5, 18, 'condo', 'พ.5')
+  if (!r.ok) throw new Error(r.error)
+  const a = r as Analysis
+  it('max GFA = 10 × plot', () => expect(a.rules.maxGfa).toBeCloseTo(10 * a.plotArea, 3))
+  it('open space at 3% of GFA', () => expect(a.rules.zone.osrPct).toBe(3))
+  it('design B uses the higher FAR, stays within it and the MR 33 cap of 10, and passes', () => {
+    const B = a.designs[1]
+    console.log('พ.5 demo B', Math.round(B.gfa), (B.gfa / a.plotArea).toFixed(2), B.height.toFixed(1), B.summary, B.note ?? '')
+    expect(B.gfa).toBeLessThanOrEqual(a.rules.maxGfa + 0.5)
+    expect(B.gfa).toBeGreaterThan(analyzeLocal(LOT, 5, 18, 'condo', 'ย.10').ok ? 31_000 : 0)
+    expect(B.pass).toBe(true)
+  })
+  it('design A still stays outside MR 33', () => expect(a.designs[0].gfa).toBeLessThan(10_000))
+})

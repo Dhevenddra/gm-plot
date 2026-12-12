@@ -1,22 +1,23 @@
-# Plot Feasibility: Bangkok zone ย.10
+# Plot Feasibility: Bangkok, zones พ.5 and ย.10
 
 **Live:** https://gm-plot-feasibility.vercel.app
 
-This is a browser tool for a Bangkok developer weighing a plot. You draw a plot of any shape on a map, then choose which edge faces the road, the road width and the building type.
+This is a browser tool for a Bangkok developer weighing a plot. You draw a plot of any shape on a map, then choose which edge faces the road, the road width, the zone and the building type.
 
 The tool then shows:
 - **the rules that apply**: FAR, open space, setbacks and height, each with the clause it comes from;
 - **the 3D allowed envelope**: it follows the real plot outline and sits on Google Photorealistic 3D Tiles of the real site;
 - **two concept designs**: a low-rise block and a podium + stepped tower, each with a pass/fail checklist.
 
-Everything updates as you drag a corner or move a slider. The demo opens on a real lot, an OpenStreetMap car park on Soi Sukhumvit 3 (3,880 m², 18 m road).
+Everything updates as you drag a corner or move a slider. The demo opens on a real lot, an OpenStreetMap car park on Soi Sukhumvit 3 (3,880 m², 18 m road). On the 2013 plan map this lot is in zone พ.5 (commercial).
 
 ## Rules modelled
 
-- **Zone ย.10** of the Bangkok Comprehensive Plan B.E. 2556 (2013), ข้อ ๑๗:
-  - FAR 8;
-  - open space 4% of the floor area;
-  - permeable planted area ≥ 50% of the required open space.
+- **Zones of the Bangkok Comprehensive Plan B.E. 2556 (2013)**, still in force; the 4th revision is a draft:
+  - **พ.5** (commercial, ข้อ ๒๒): FAR 10, open space 3% of the floor area;
+  - **ย.10** (high-density residential, ข้อ ๑๗): FAR 8, open space 4% of the floor area;
+  - both: permeable planted area ≥ 50% of the required open space.
+  - The demo lot's zone was read off the official 2013 land-use map (see DEC-026).
 - **MR 55 (B.E. 2543):**
   - road setback by road width (ข้อ ๔๑);
   - side and rear setbacks (ข้อ ๕๐);
@@ -62,7 +63,7 @@ Stack: Vite, React 19, TypeScript, Tailwind v4, three.js through React Three Fib
 
 ## Limits (known and deliberate)
 
-- **One zone (ย.10):** the zone of the demo lot is assumed, not yet checked against the official plan map.
+- **Two zones (พ.5, ย.10), picked by the user:** there is no automatic zone lookup, because the BMA GIS service is not reachable. FAR bonuses (Plan 2556 ข้อ ๕๓–๕๕) are not modelled.
 - **Not modelled:**
   - parking (it counts in GFA but is not sized);
   - the office road condition of ข้อ ๑๗(๑๐);

@@ -1,10 +1,10 @@
 /**
- * Rule engine: the 2013 Bangkok Comprehensive Plan (zone ย.10) + MR 55 + MR 33.
+ * Rule engine: the 2013 Bangkok Comprehensive Plan (zones พ.5 and ย.10) + MR 55 + MR 33.
  * Values and clauses: docs/research/01-verification.md, .claude/skills/domain/SKILL.md.
  */
 
 export type BuildingType = 'condo' | 'office'
-export type ZoneCode = 'ย.10'
+export type ZoneCode = 'พ.5' | 'ย.10'
 
 export interface ZoneRule {
   code: ZoneCode
@@ -16,6 +16,15 @@ export interface ZoneRule {
 }
 
 export const ZONES: Record<ZoneCode, ZoneRule> = {
+  // the demo lot's zone, read off the 2013 plan map (DEC-026)
+  'พ.5': {
+    code: 'พ.5',
+    name: 'Commercial (city centre)',
+    far: 10,
+    osrPct: 3,
+    permeableShareOfOpen: 0.5,
+    clause: 'Plan 2556 ข้อ ๒๒',
+  },
   'ย.10': {
     code: 'ย.10',
     name: 'High-density residential (inner city, next to the CBD)',

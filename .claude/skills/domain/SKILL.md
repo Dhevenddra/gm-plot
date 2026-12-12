@@ -17,7 +17,7 @@ envelope, and two designs (low-rise ≤ 23 m, podium + tower) with pass/fail che
 
 ## Glossary
 - **ผังเมืองรวม กทม. 2556** — the 2013 city plan (gazette 16 May 2013). In force; the 4th revision is a draft, ignored.
-- **ย.1–ย.10 / พ.1–พ.5** — residential / commercial zones. We use **ย.10** (high-density residential, inner city next to the CBD and mass transit; ข้อ ๑๗).
+- **ย.1–ย.10 / พ.1–พ.5** — residential / commercial zones. We use **พ.5** (commercial, ข้อ ๒๒: FAR 10, OSR 3%), the demo lot's zone on the 2013 map (DEC-026), and **ย.10** (high-density residential, ข้อ ๑๗: FAR 8, OSR 4%) as the second choice.
 - **FAR (อัตราส่วนพื้นที่อาคารรวมต่อพื้นที่ดิน)** — total floor area of all floors of all buildings ÷ plot area.
 - **GFA (พื้นที่อาคารรวม)** — total floor area, all floors; **includes parking** (DEC-011).
 - **OSR (อัตราส่วนของที่ว่างต่อพื้นที่อาคารรวม)** — uncovered open space ÷ **GFA**, as a %.
@@ -65,7 +65,7 @@ envelope, and two designs (low-rise ≤ 23 m, podium + tower) with pass/fail che
 - **Fallback buildings**: Overture `buildings` GeoJSON clipped to ~600 m around the demo plot, `height` or `num_floors` × 3.2 m.
 
 ## Sample data
-- **Demo plot**: an irregular plot (5–7 vertices, ~2,000–3,500 m²) on a soi off Sukhumvit or Phahonyothin near a BTS station, in an area expected to be ย.10. **Zone unverified until checked against the official 2013 land-use map** (SCOPE R2); the UI says the zone is an assumption.
+- **Demo plot**: an irregular plot (5–7 vertices, ~2,000–3,500 m²) on a soi off Sukhumvit or Phahonyothin near a BTS station, in an area expected to be ย.10. **Checked (DEC-026): the Soi Sukhumvit 3 demo lot is พ.5 on the 2013 land-use map.**
 - **Reference shapes for tests**: R 40×50 rectangle; L-shape; a trapezoid with a short road edge; a 7-vertex concave plot; a sliver (fails the 12 m frontage).
 - Licences: Google tiles under the Maps terms (attribution on screen); Overture ODbL/CDLA (attribution); OSM ODbL.
 

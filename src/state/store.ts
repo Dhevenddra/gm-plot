@@ -6,7 +6,7 @@ import type { BuildingType, ZoneCode } from '../domain/rules'
  * Demo plot: a real surface car park on Soi Sukhumvit 3 (Nana Nuea), OpenStreetMap way 1458426117
  * (© OpenStreetMap contributors, ODbL). ~3,880 m², 7 sides; edge 5 is its 91 m frontage on the soi.
  * Road width 18 m: the soi is 4 lanes, one-way, with separate sidewalks, and the lot edge sits 9.5 m
- * from the soi centreline in OSM (estimate; the user can change it). Zone ย.10 is assumed (SCOPE R2).
+ * from the soi centreline in OSM (estimate; the user can change it). Zone พ.5, read off the 2013 plan map (DEC-026).
  */
 const DEMO: LngLat[] = [
   [100.5534928, 13.7481067], [100.553401, 13.7475735], [100.5536551, 13.747529], [100.5537324, 13.7475154],
@@ -31,6 +31,7 @@ export interface AppState {
   setRoadEdge: (i: number) => void
   setRoadWidth: (w: number) => void
   setType: (t: BuildingType) => void
+  setZone: (z: ZoneCode) => void
   select: (d: 'A' | 'B') => void
   startDrawing: () => void
   addDraftPoint: (p: LngLat) => void
@@ -46,7 +47,7 @@ export const useApp = create<AppState>((set, get) => ({
   roadEdge: DEMO_ROAD_EDGE,
   roadWidthM: DEMO_ROAD_WIDTH,
   type: 'condo',
-  zone: 'ย.10',
+  zone: 'พ.5',
   selected: 'B',
   drawing: false,
   draft: [],
@@ -69,6 +70,7 @@ export const useApp = create<AppState>((set, get) => ({
   setRoadEdge: (roadEdge) => set({ roadEdge }),
   setRoadWidth: (roadWidthM) => set({ roadWidthM }),
   setType: (type) => set({ type }),
+  setZone: (zone) => set({ zone }),
   select: (selected) => set({ selected }),
   startDrawing: () => set({ drawing: true, draft: [] }),
   addDraftPoint: (p) => {
@@ -83,5 +85,5 @@ export const useApp = create<AppState>((set, get) => ({
     else set({ drawing: false, draft: [] })
   },
   cancelDrawing: () => set({ drawing: false, draft: [] }),
-  resetDemo: () => set({ plot: demo(), roadEdge: DEMO_ROAD_EDGE, roadWidthM: DEMO_ROAD_WIDTH, drawing: false, draft: [] }),
+  resetDemo: () => set({ plot: demo(), zone: 'พ.5', roadEdge: DEMO_ROAD_EDGE, roadWidthM: DEMO_ROAD_WIDTH, drawing: false, draft: [] }),
 }))

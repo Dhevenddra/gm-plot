@@ -3,9 +3,11 @@ import { Building2 } from 'lucide-react'
 import { Stage } from './scene/Stage'
 import { InputPanel, ResultsPanel } from './ui/Panels'
 import { useApp } from './state/store'
+import { ZONES } from './domain/rules'
 import { useAnalysis } from './state/useAnalysis'
 
 function TopBar() {
+  const zone = useApp((s) => s.zone)
   return (
     <header className="glass pointer-events-auto absolute inset-x-3 top-3 z-20 flex h-12 items-center justify-between rounded-pill pl-2 pr-3 md:inset-x-6 md:top-4 md:h-14 md:pl-3 md:pr-4">
       <div className="flex items-center gap-3">
@@ -17,7 +19,7 @@ function TopBar() {
       </div>
       <span className="inline-flex items-center gap-2 rounded-pill bg-accent-soft px-3 py-1 text-micro font-semibold uppercase text-accent-ink">
         <span className="size-1.5 rounded-full bg-accent-ink" />
-        Zone ย.10 · FAR 8
+        Zone {zone} · FAR {ZONES[zone].far}
       </span>
     </header>
   )

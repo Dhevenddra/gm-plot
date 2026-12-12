@@ -1,6 +1,6 @@
 # PROGRESS — one screen, overwritten each checkpoint
 
-**Phase:** Review fixes live (T+~7:45). Next: zone check, assumptions panel, faster drag.
+**Phase:** Zone checked and fixed (T+~19:30). Next: assumptions panel, faster drag.
 **Live URL:** https://gm-plot-feasibility.vercel.app
 **Repo:** github.com/Dhevenddra/gm-plot (public, README)
 **Receipt:** —
@@ -14,14 +14,14 @@
 - Tower polish: no plates under 300 m², penthouse takes the remainder, B at FAR 7.94–7.98; analysis in a Web Worker (DEC-024).
 - Polish: two-tone intro + hint, results lead with max GFA → A/B switch → selected design → rules; phone bottom sheet; error card with retry; 3D loading chip and tiles-failure fallback; keyboard edge stepping and radio groups; cheap outline edges (drag stalls 11 → 1).
 - Review fixes (DEC-025): MR 33 by floor area (A held < 10,000 m²), removeChild crash, duplicate corners, corner-0 delete, camera jump, not-built checklist, README. 28 checks.
+- Zone check (DEC-026): demo lot is พ.5 on the 2013 plan map (FAR 10, OSR 3%); zone is now a user choice พ.5 / ย.10; B reaches FAR 10.00. 32 checks.
 - Security: allowlist tightened (npm install / curl now ask), .env* and secrets reads denied.
 
 ## Next (each via /feature)
-1. Verify the demo lot's zone (R2) against the Plan 2556 map.
-2. Assumptions & limits section in the UI (parking, office road rule, floor heights) + DECs.
-3. Coarse search while dragging (re-analysis 320–470 ms on the demo lot).
-4. Low-rise 2 m side setback ≤ 9 m; origin follows far plots; bundle split.
+1. Assumptions & limits section in the UI (parking, office road rule, floor heights) + DECs.
+2. Coarse search while dragging (re-analysis 320–470 ms on the demo lot).
+3. Low-rise 2 m side setback ≤ 9 m; origin follows far plots; bundle split.
 
 ## Risks
-- Demo-site zone ย.10 unverified (R2). Ordinance B.E. 2544 not read.
+- Zone read off a ~16 m/pixel official map image; sub-zone number not legible. Ordinance B.E. 2544 not read.
 - Tiles cost: Google Map Tiles API billing; key restricted to the site + localhost.
