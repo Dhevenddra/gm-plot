@@ -24,3 +24,5 @@ Checkpoint lines start with ◆ and are added by `/checkpoint` and `/session-end
 - T+06:57 (Sat 12 Dec, 19:49 IST) — <task-notification> <task-id>aaac856d739c37df2</task-id> <tool-use-id>toolu_01YNERvBNWxZ8G3AuQTryRfD</tool-use-id> <output-file>C:\Users\dhev0\AppData\Local\Temp\claude\9d42a04e…
 - T+07:20 (Sat 12 Dec, 20:13 IST) — fix now. Repo is switched to public
 - T+08:05 (Sat 12 Dec, 20:58 IST) — Check the zone against plan map. Fix it
+- T+11:41 (Sun 13 Dec, 00:33 IST) — Assumptions and limits is fine to be placed in readme alone, the project has taken a solid form now. /writeup then /checkpoint then /compact
+- ◆ T+11:42 checkpoint — reviewer fixes (DEC-025) and zone check → พ.5 (DEC-026) shipped; write-up outline done; milestones through 'Write-up facts + review' met

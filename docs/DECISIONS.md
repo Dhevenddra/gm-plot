@@ -197,7 +197,7 @@ Never edit an old entry's call. If a decision changes, add a new entry and mark 
 - Revisit if: the office road condition (ย.10 ข้อ ๑๗(๑๐), office > 10,000 m²) or parking (MR 7) are modelled; both are listed as limits in the README.
 
 ## DEC-026 — The demo lot is พ.5, not ย.10; zone becomes a choice (พ.5 / ย.10)
-- When: T+~19:30 (Sun 13 Dec IST) · Status: CONFIRMED (Dhevenddra: "Check the zone against plan map. Fix it")
+- When: T+08:05–11:40 (Sat 12 Dec 20:58 → Sun 00:33 IST) · Status: CONFIRMED (Dhevenddra: "Check the zone against plan map. Fix it")
 - Check: the BMA GIS services do not answer from here, so I used the official 2013 land-use map published as a georeferenced ArcGIS media layer (web map d364c7cb147c4e30b56899ef1ffc9b0b, "ผังเมืองรวมกรุงเทพมหานคร 2556 (ปัจจุบัน)", ~16 m per pixel). Georeferencing checked against BTS Nana, BTS Asok and Bumrungrad. The lot (south side of New Phetchaburi Rd at Soi Sukhumvit 3) is in the **red พ.5 (commercial) area**; the adjacent block is labelled พ.๕-๓, and a land listing 120 m away on Nana Nuea Rd states พ.5-3. The nearest brown ย. areas are north of the rail line (ย.9) and around Asok (ย.10). Exact sub-number of our block is not legible at this resolution; the rules are the same for all พ.5-x.
 - Also checked: the 2013 plan is still in force (Dec 2026). The 4th revision is a draft (90-day hearing done; enactment expected 2027).
 - Call: add zone **พ.5 (Plan 2556 ข้อ ๒๒): FAR 10, OSR 3%, permeable ≥ 50% of the open space; no condo road condition** (all from docs/research/01-verification.md, verified [P]). The brief asks the user to pick the zone, so zone is now a two-way choice, พ.5 / ย.10, and the sample lot opens on พ.5. ย.10 stays for comparison and for the reference tests.
