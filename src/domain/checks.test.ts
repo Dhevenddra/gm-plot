@@ -112,6 +112,13 @@ describe('design B reaches full FAR with a stepped tower (DEC-023)', () => {
       const plate = Math.max(...B.floors.filter((f) => f.kind === 'tower').map((f) => f.area))
       expect(B.gfa).toBeLessThanOrEqual(a.rules.maxGfa + 1e-6)
       expect(B.gfa).toBeGreaterThanOrEqual(a.rules.maxGfa - plate)
+      // no slivers: full tower plates ≥ 300 m², a partial top floor ≥ 150 m², and it lands within 150 m² of the target
+      for (const f of B.floors) {
+        if (f.kind === 'tower') expect(f.area).toBeGreaterThanOrEqual(300)
+        if (f.kind === 'penthouse') expect(f.area).toBeGreaterThanOrEqual(150)
+      }
+      const target = road < 18 ? Math.min(a.rules.maxGfa, 30_000) : a.rules.maxGfa
+      expect(B.gfa).toBeGreaterThanOrEqual(target - 150)
       expect(B.open).toBeGreaterThanOrEqual(B.openRequired - 1e-6)
       expect(B.pass).toBe(true)
     })

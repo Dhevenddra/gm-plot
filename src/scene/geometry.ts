@@ -41,3 +41,16 @@ export function flatShape(r: Ring, y = 0): THREE.BufferGeometry {
   g.translate(0, y, 0)
   return g
 }
+
+/** Join consecutive slices with the same footprint into one taller prism (fewer meshes to build). */
+export function mergeRuns(parts: { poly: MultiPolygon; z0: number; z1: number }[]): { poly: MultiPolygon; z0: number; z1: number }[] {
+  const key = (m: MultiPolygon) => m.map((pg) => pg.map((r) => r.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(';')).join('|')).join('/')
+  const out: { poly: MultiPolygon; z0: number; z1: number; k: string }[] = []
+  for (const p of parts) {
+    const k = key(p.poly)
+    const last = out[out.length - 1]
+    if (last && last.k === k && Math.abs(last.z1 - p.z0) < 1e-6) last.z1 = p.z1
+    else out.push({ ...p, k })
+  }
+  return out.map(({ poly, z0, z1 }) => ({ poly, z0, z1 }))
+}

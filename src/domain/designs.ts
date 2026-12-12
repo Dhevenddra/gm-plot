@@ -4,7 +4,7 @@
  *  B — podium + tower (MR 33)
  * Each maximises floor area within FAR and the open-space rules, then gets a pass/fail checklist.
  */
-import { inset, multiArea, type MultiPolygon, type Ring } from './geom'
+import { clipHalfPlane, inset, inwardNormal, multiArea, type MultiPolygon, type Ring } from './geom'
 import { planeSlice, type Envelope } from './envelope'
 import { HIGH_RISE_M, fmt, int, type RuleSet } from './rules'
 
@@ -13,7 +13,7 @@ export interface Floor {
   z1: number
   poly: MultiPolygon
   area: number
-  kind: 'ground' | 'podium' | 'tower' | 'typical'
+  kind: 'ground' | 'podium' | 'tower' | 'typical' | 'penthouse'
 }
 
 export interface CheckItem {
@@ -124,8 +124,10 @@ export function designLowRise(i: DesignInput): Design {
 
 // ---------- Design B: podium + stepped tower (DEC-020, DEC-023) ----------
 const PODIUM_FLOORS = 3
-/** Smallest tower plate we would build (m²); also never below 20% of the tower's base plate. */
-const MIN_TOWER_PLATE = 150
+/** Smallest full tower plate we would build (m²); also never below 35% of the tower's base plate. */
+const MIN_TOWER_PLATE = 300
+/** Smallest partial top floor (penthouse) worth building (m²). */
+const MIN_PENTHOUSE = 150
 /** Slimmest tower plate we aim for (m²) before widening it to reach the FAR. */
 const SLIM_TOWER_PLATE = 350
 /** MR 33 ข้อ ๒: above 30,000 m² the road must be ≥ 18 m wide (≥ 10 m below that). */
@@ -145,7 +147,7 @@ function buildTower(i: DesignInput, tp: number, ti: number): Floor[] {
   const { groundFloorM: g, floorToFloorM: f } = rules.type
   const podiumBase = inset(envelope.highFootprint, tp)
   const towerBase = inset(envelope.highFootprint, Math.max(tp, ti))
-  const minPlate = Math.max(MIN_TOWER_PLATE, 0.2 * multiArea(towerBase))
+  const minPlate = Math.max(MIN_TOWER_PLATE, 0.35 * multiArea(towerBase))
   const floors: Floor[] = []
   let gfa = 0
   for (let k = 0; ; k++) {
@@ -155,16 +157,40 @@ function buildTower(i: DesignInput, tp: number, ti: number): Floor[] {
     const poly = planeSlice(isPodium ? podiumBase : towerBase, ring, roadEdge, roadWidthM, z1)
     const area = multiArea(poly)
     if (area < 30 || (!isPodium && area < minPlate)) break
-    if (gfa + area > cap) break
     if (z1 > 240) break
+    if (gfa + area > cap) {
+      // the FAR runs out part-way through this floor: build the remainder as a penthouse at the rear
+      const rest = cap - gfa
+      if (!isPodium && rest >= MIN_PENTHOUSE) {
+        const ph = rearPortion(poly, ring, roadEdge, rest)
+        if (ph) floors.push({ z0, z1, poly: ph.poly, area: ph.area, kind: 'penthouse' })
+      }
+      break
+    }
     floors.push({ z0, z1, poly, area, kind: k === 0 ? 'ground' : isPodium ? 'podium' : 'tower' })
     gfa += area
   }
   return floors
 }
 
+/** The part of `poly` farthest from the road with area just under `target` (cut parallel to the road). */
+function rearPortion(poly: MultiPolygon, ring: Ring, roadEdge: number, target: number): { poly: MultiPolygon; area: number } | null {
+  const o = ring[roadEdge]
+  const n = inwardNormal(ring, roadEdge)
+  let lo = 0, hi = 0
+  for (const pg of poly) for (const r of pg) for (const [x, y] of r) hi = Math.max(hi, (x - o[0]) * n[0] + (y - o[1]) * n[1])
+  // area(c) falls as the cut c moves away from the road; find the smallest c with area ≤ target
+  for (let k = 0; k < 24; k++) {
+    const mid = (lo + hi) / 2
+    if (multiArea(clipHalfPlane(poly, o, n, mid)) > target) lo = mid
+    else hi = mid
+  }
+  const out = clipHalfPlane(poly, o, n, hi)
+  const area = multiArea(out)
+  return area >= MIN_PENTHOUSE ? { poly: out, area } : null
+}
+
 const sumArea = (fl: Floor[]) => fl.reduce((s, x) => s + x.area, 0)
-const maxTowerPlate = (fl: Floor[]) => fl.filter((x) => x.kind === 'tower').reduce((m, x) => Math.max(m, x.area), 0)
 
 export function designTower(i: DesignInput): Design {
   const { plotArea, rules, envelope } = i
@@ -190,10 +216,10 @@ export function designTower(i: DesignInput): Design {
   }
 
   const target = gfaTarget(i)
-  // 2. Tower: the slimmest plate (largest inset) whose stepped tower reaches the FAR within one floor.
+  // 2. Tower: the slimmest plate (largest inset) whose stepped tower (+ penthouse) lands within 150 m² of the target.
   const reachesFar = (ti: number) => {
     const fl = buildTower(i, tp, ti)
-    return sumArea(fl) >= target - maxTowerPlate(fl)
+    return sumArea(fl) >= target - MIN_PENTHOUSE
   }
   const slimInset = searchMin((s) => multiArea(inset(high, s)) <= SLIM_TOWER_PLATE, tp, 40, 14) ?? tp
   // GFA grows as the plate widens (smaller inset), so bisect for the largest inset that still reaches.
@@ -207,7 +233,7 @@ export function designTower(i: DesignInput): Design {
   const floors = buildTower(i, tp, ti)
   const gfa = sumArea(floors)
   const req = openRequirement(i, gfa, floors.reduce((m, x) => Math.max(m, x.area), 0), true)
-  const short = gfa < target - maxTowerPlate(floors)
+  const short = gfa < target - MIN_PENTHOUSE
   const held = target < rules.maxGfa
   return finish(i, 'B', name, floors, req, true,
     short ? 'The height plane and the 6 m clearances stop the tower short of the full FAR on this plot.'
@@ -245,8 +271,10 @@ function finish(i: DesignInput, id: 'A' | 'B', name: string, floors: Floor[], re
   }
   const pass = c.every((x) => x.pass)
   const towerFloors = floors.filter((f) => f.kind === 'tower').length
+  const hasPenthouse = floors.some((f) => f.kind === 'penthouse')
+  const podiumFloors = floors.length - towerFloors - (hasPenthouse ? 1 : 0)
   const summary = floors.length
-    ? tower ? `${floors.length} floors (${floors.length - towerFloors} podium + ${towerFloors} tower) · ${fmt(height)} m` : `${floors.length} floors · ${fmt(height)} m`
+    ? tower ? `${floors.length} floors (${podiumFloors} podium + ${towerFloors} tower${hasPenthouse ? ' + penthouse' : ''}) · ${fmt(height)} m` : `${floors.length} floors · ${fmt(height)} m`
     : 'Not buildable'
   return {
     id, name, summary, floors, gfa, height, farUsed, covered, open,

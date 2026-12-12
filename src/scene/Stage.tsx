@@ -6,7 +6,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { scene, color } from '../../design/tokens'
 import type { Analysis } from '../domain/analyze'
 import { centroid, inwardNormal } from '../domain/geom'
-import { flatShape, planToWorld, stack } from './geometry'
+import { flatShape, mergeRuns, planToWorld, stack } from './geometry'
 import { GOOGLE_KEY, GoogleTiles, type TilesStatus } from './GoogleTiles'
 
 function useDisposable<T extends THREE.BufferGeometry | null>(make: () => T, deps: unknown[]): T {
@@ -53,8 +53,8 @@ function Road({ a, width, overlay = false }: { a: Analysis; width: number; overl
 }
 
 function EnvelopeVolume({ a }: { a: Analysis }) {
-  const low = useDisposable(() => stack(a.envelope.low), [a.envelope])
-  const high = useDisposable(() => stack(a.envelope.high), [a.envelope])
+  const low = useDisposable(() => stack(mergeRuns(a.envelope.low)), [a.envelope])
+  const high = useDisposable(() => stack(mergeRuns(a.envelope.high)), [a.envelope])
   return (
     <group>
       {low && (

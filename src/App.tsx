@@ -1,9 +1,9 @@
-import { useDeferredValue, useMemo } from 'react'
+import { useMemo } from 'react'
 import { Building2 } from 'lucide-react'
 import { Stage } from './scene/Stage'
 import { InputPanel, ResultsPanel } from './ui/Panels'
 import { useApp } from './state/store'
-import { analyze } from './domain/analyze'
+import { useAnalysis } from './state/useAnalysis'
 
 function TopBar() {
   return (
@@ -30,15 +30,15 @@ export default function App() {
   const type = useApp((s) => s.type)
   const zone = useApp((s) => s.zone)
   const selected = useApp((s) => s.selected)
-  // Keep map dragging smooth: the heavy analysis follows the inputs at a lower priority.
-  const input = useDeferredValue(useMemo(() => ({ plot, roadEdge, roadWidthM, type, zone }), [plot, roadEdge, roadWidthM, type, zone]))
-  const result = useMemo(() => analyze(input), [input])
+  // The analysis runs in a Web Worker; the map and controls never wait for it.
+  const input = useMemo(() => ({ plot, roadEdge, roadWidthM, type, zone }), [plot, roadEdge, roadWidthM, type, zone])
+  const result = useAnalysis(input)
   const a = result.ok ? result : null
 
   return (
     <div className="relative h-full w-full">
       <div className="absolute inset-0">
-        <Stage analysis={a} selected={selected} roadWidth={input.roadWidthM} />
+        <Stage analysis={a} selected={selected} roadWidth={roadWidthM} />
       </div>
       <div className="pointer-events-none absolute inset-0">
         <TopBar />

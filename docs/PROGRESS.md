@@ -1,6 +1,6 @@
 # PROGRESS — one screen, overwritten each checkpoint
 
-**Phase:** Stepped tower live (T+~4:00). Deadline Mon 14 Dec 12:52 IST.
+**Phase:** Rough edges worked (T+~4:30). Deadline Mon 14 Dec 12:52 IST.
 **Live URL:** https://gm-plot-feasibility.vercel.app
 **Repo:** github.com/Dhevenddra/gm-plot (private)
 **Receipt:** —
@@ -11,6 +11,7 @@
   Real site / Plain toggle, attribution (DEC-021). Maps key in Vercel env (encrypted), referrer-restricted.
 - Demo plot is a real lot: OSM car park on Soi Sukhumvit 3, 3,880 m², 91 m frontage, 18 m road (DEC-022).
 - Design B: stepped tower reaches FAR (7.6–7.8 of 8), held at 30,000 m² on roads < 18 m (DEC-023). 21 checks.
+- Tower polish: no plates under 300 m², penthouse takes the remainder, B at FAR 7.94–7.98; analysis in a Web Worker (DEC-024).
 - Security: allowlist tightened (npm install / curl now ask), .env* and secrets reads denied.
 
 ## Next (each via /feature)

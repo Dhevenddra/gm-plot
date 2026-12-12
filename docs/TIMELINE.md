@@ -18,3 +18,4 @@ Checkpoint lines start with ◆ and are added by `/checkpoint` and `/session-end
 - T+01:51 (Sat 12 Dec, 14:43 IST) — /feature Show the plot on Google Photorealistic 3D tiles. Before that tighten security finds
 - T+02:32 (Sat 12 Dec, 15:24 IST) — Move it to real lot /feature and I guess Bangkok has no Photorealistic 3D Maps coverage.
 - T+02:40 (Sat 12 Dec, 15:33 IST) — /feature Design B reaches full FAR with a stepped tower
+- T+02:49 (Sat 12 Dec, 15:42 IST) — /feature work on roughs
