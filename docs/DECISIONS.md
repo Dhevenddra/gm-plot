@@ -166,3 +166,10 @@ Never edit an old entry's call. If a decision changes, add a new entry and mark 
 - Call: `ReorientationPlugin` at ORIGIN (its frame is X west / Z north), inside a group turned 180° so it matches ours (x east, −z north). Google heights are ellipsoidal, so street level (~28 m below the ellipsoid here, the geoid offset) is found by raycasting a 240 m grid and taking the 15th-percentile hit, then the tiles are shifted so the street is y = 0. `TileFlatteningPlugin` presses the plot (+2 m) flat so existing buildings don't poke through the proposal. Default LOD (Google's recommended settings); Draco decoder served from /draco. A "Real site / Plain" toggle keeps the studio view; with no key the plain view is used.
 - Why: puts our massing on the true street level without a terrain service, and works for any plot the user draws.
 - Revisit if: plots on slopes (Bangkok is flat) or the street-level heuristic misfires next to large podiums.
+
+## DEC-022 — Demo plot: a real car park on Soi Sukhumvit 3
+- When: T+03:30 (Sat 16:22 IST) · Status: CONFIRMED (Dhevenddra asked for a real lot)
+- Context: the old demo plot sat at an arbitrary point; its road strip crossed an existing tower.
+- Call: OpenStreetMap way 1458426117, a surface car park of 3,880 m² (7 sides) whose east edge runs 91 m along Soi Sukhumvit 3 (Nana Nuea), chosen by an Overpass search for open lots of 1,200–9,000 m² whose longest edge lies within 25 m of a named soi. ORIGIN moved to its centre. Road width 18 m: OSM tags the soi as 4 lanes, one-way, with separate sidewalks, and the lot edge is 9.5 m from the centreline (an estimate; the slider changes it). Geometry © OpenStreetMap contributors (ODbL).
+- Why: a vacant lot shows the flattened site honestly, the frontage is long enough for MR 33 (≥ 12 m on a ≥ 10 m road) so both designs are in play, and the shape is irregular.
+- Revisit if: the zone check (R2) puts this lot outside ย.10, in which case pick the next candidate or switch the zone.

@@ -1,9 +1,19 @@
 import { create } from 'zustand'
-import { ringToLngLat, type LngLat } from '../domain/geo'
+import type { LngLat } from '../domain/geo'
 import type { BuildingType, ZoneCode } from '../domain/rules'
 
-/** Demo plot (local metres around ORIGIN): an irregular 5-sided plot facing a soi on its south edge. */
-const DEMO_LOCAL: [number, number][] = [[-28, -22], [30, -26], [36, 8], [8, 30], [-24, 18]]
+/**
+ * Demo plot: a real surface car park on Soi Sukhumvit 3 (Nana Nuea), OpenStreetMap way 1458426117
+ * (© OpenStreetMap contributors, ODbL). ~3,880 m², 7 sides; edge 5 is its 91 m frontage on the soi.
+ * Road width 18 m: the soi is 4 lanes, one-way, with separate sidewalks, and the lot edge sits 9.5 m
+ * from the soi centreline in OSM (estimate; the user can change it). Zone ย.10 is assumed (SCOPE R2).
+ */
+const DEMO: LngLat[] = [
+  [100.5534928, 13.7481067], [100.553401, 13.7475735], [100.5536551, 13.747529], [100.5537324, 13.7475154],
+  [100.5536965, 13.7472998], [100.5538517, 13.7472688], [100.5540066, 13.7480801],
+]
+const DEMO_ROAD_EDGE = 5
+const DEMO_ROAD_WIDTH = 18
 
 export interface AppState {
   plot: LngLat[]
@@ -29,12 +39,12 @@ export interface AppState {
   resetDemo: () => void
 }
 
-const demo = () => ringToLngLat(DEMO_LOCAL)
+const demo = () => DEMO.map((p) => [...p] as LngLat)
 
 export const useApp = create<AppState>((set, get) => ({
   plot: demo(),
-  roadEdge: 0,
-  roadWidthM: 12,
+  roadEdge: DEMO_ROAD_EDGE,
+  roadWidthM: DEMO_ROAD_WIDTH,
   type: 'condo',
   zone: 'ย.10',
   selected: 'B',
@@ -66,5 +76,5 @@ export const useApp = create<AppState>((set, get) => ({
     else set({ drawing: false, draft: [] })
   },
   cancelDrawing: () => set({ drawing: false, draft: [] }),
-  resetDemo: () => set({ plot: demo(), roadEdge: 0, roadWidthM: 12, drawing: false, draft: [] }),
+  resetDemo: () => set({ plot: demo(), roadEdge: DEMO_ROAD_EDGE, roadWidthM: DEMO_ROAD_WIDTH, drawing: false, draft: [] }),
 }))

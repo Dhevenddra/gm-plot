@@ -3,8 +3,8 @@ import type { Pt, Ring } from './geom'
 
 export type LngLat = [number, number]
 
-/** Fixed scene origin near the demo site (Sukhumvit, Khlong Toei Nuea). */
-export const ORIGIN: LngLat = [100.5660, 13.7342]
+/** Fixed scene origin: centre of the demo lot (Soi Sukhumvit 3, Khlong Toei Nuea, Watthana). */
+export const ORIGIN: LngLat = [100.55369, 13.74762]
 
 const M_PER_DEG_LAT = 110_574
 const mPerDegLng = (lat: number) => 111_320 * Math.cos((lat * Math.PI) / 180)

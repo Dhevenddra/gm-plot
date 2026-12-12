@@ -30,7 +30,7 @@ export function InputPanel({ result }: { result: AnalysisResult }) {
   return (
     <aside className="pointer-events-auto absolute bottom-4 left-4 top-22 z-10 flex w-[360px] flex-col gap-4 overflow-y-auto rounded-card bg-surface p-5 shadow-soft md:left-6">
       <div>
-        <Label>Site · Sukhumvit, zone ย.10 (assumed)</Label>
+        <Label>Site · Soi Sukhumvit 3 · zone ย.10 (assumed)</Label>
         <div className="mt-1 flex items-baseline gap-2">
           <span className="text-h3 font-medium tabular-nums">{int(area)} m²</span>
           <span className="text-small text-ink-2">{rnw.text} rai-ngan-wah</span>
