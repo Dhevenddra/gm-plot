@@ -103,6 +103,12 @@ export function GoogleTiles({ plot, onStatus }: { plot: Ring; onStatus?: (s: Til
     tiles.setResolutionFromRenderer(camera, gl)
     parent.current?.add(tiles.group)
     const kick = () => invalidate()
+    // "ready" as soon as a dozen tile models have arrived; attributions refresh when a load batch ends
+    let models = 0
+    const onModel = () => {
+      invalidate()
+      if (++models === 12) onStatus?.({ attributions: '', ready: true })
+    }
     const onLoaded = () => {
       const attr = tiles.getAttributions().map((a) => (typeof a.value === 'string' ? a.value : '')).filter(Boolean).join(' · ')
       onStatus?.({ attributions: attr, ready: true })
@@ -113,13 +119,13 @@ export function GoogleTiles({ plot, onStatus }: { plot: Ring; onStatus?: (s: Til
     tiles.addEventListener('load-error', onError)
     tiles.addEventListener('needs-render', kick)
     tiles.addEventListener('needs-update', kick)
-    tiles.addEventListener('load-model', kick)
+    tiles.addEventListener('load-model', onModel)
     tiles.addEventListener('load-root-tileset', onRoot)
     tiles.addEventListener('tiles-load-end', onLoaded)
     return () => {
       tiles.removeEventListener('needs-render', kick)
       tiles.removeEventListener('needs-update', kick)
-      tiles.removeEventListener('load-model', kick)
+      tiles.removeEventListener('load-model', onModel)
       tiles.removeEventListener('load-root-tileset', onRoot)
       tiles.removeEventListener('tiles-load-end', onLoaded)
       tiles.removeEventListener('load-error', onError)
