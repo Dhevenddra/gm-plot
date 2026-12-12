@@ -30,6 +30,19 @@ export type AnalysisResult = Analysis | { ok: false; error: string }
 
 export function analyzeLocal(ringIn: Ring, roadEdgeIn: number, roadWidthM: number, type: BuildingType, zone: ZoneCode): AnalysisResult {
   const t0 = performance.now()
+  // drop repeated corners first and carry the road edge across, so a duplicate never shifts it
+  const keep: number[] = []
+  for (let k = 0; k < ringIn.length; k++) {
+    const q = keep.length ? ringIn[keep[keep.length - 1]] : null
+    if (!q || Math.hypot(ringIn[k][0] - q[0], ringIn[k][1] - q[1]) > 1e-6) keep.push(k)
+  }
+  while (keep.length > 1 && Math.hypot(ringIn[keep[0]][0] - ringIn[keep[keep.length - 1]][0], ringIn[keep[0]][1] - ringIn[keep[keep.length - 1]][1]) <= 1e-6) keep.pop()
+  if (keep.length !== ringIn.length) {
+    let e = 0
+    const r = ((roadEdgeIn % ringIn.length) + ringIn.length) % ringIn.length
+    for (let j = 0; j < keep.length; j++) if (keep[j] <= r) e = j
+    return analyzeLocal(keep.map((k) => ringIn[k]), e, roadWidthM, type, zone)
+  }
   if (ringIn.length < 3) return { ok: false, error: 'A plot needs at least 3 corners.' }
   if (isSelfIntersecting(ringIn)) return { ok: false, error: 'The plot outline crosses itself. Move a corner to fix it.' }
   const cw = ringSignedArea(ringIn) < 0

@@ -6,7 +6,7 @@
  */
 import { clipHalfPlane, inset, inwardNormal, multiArea, type MultiPolygon, type Ring } from './geom'
 import { planeSlice, type Envelope } from './envelope'
-import { HIGH_RISE_M, fmt, int, type RuleSet } from './rules'
+import { EXTRA_LARGE_M2, HIGH_RISE_M, fmt, int, type RuleSet } from './rules'
 
 export interface Floor {
   z0: number
@@ -115,11 +115,17 @@ export function designLowRise(i: DesignInput): Design {
     const largest = floors.reduce((m, fl) => Math.max(m, fl.area), 0)
     const covered = floors[0]?.area ?? 0
     const req = openRequirement(i, gfa, largest, false)
-    return { floors, gfa, covered, req, ok: floors.length > 0 && plotArea - covered >= req.value && gfa <= rules.maxGfa }
+    const fits = floors.length > 0 && plotArea - covered >= req.value && gfa <= rules.maxGfa
+    // stay outside MR 33: below 23 m (by construction) and below 10,000 m² (อาคารขนาดใหญ่พิเศษ)
+    return { floors, gfa, covered, req, fits, ok: fits && gfa < EXTRA_LARGE_M2 - 1 }
   }
+  const tFit = searchMin((x) => evalAt(x).fits)
   const t = searchMin((x) => evalAt(x).ok)
   const r = evalAt(t ?? 0)
-  return finish(i, 'A', 'Low-rise block', r.floors, r.req, false, t === null ? 'No low-rise footprint satisfies the open-space and FAR rules on this plot.' : undefined)
+  const held = t !== null && tFit !== null && evalAt(tFit).gfa >= EXTRA_LARGE_M2 - 1
+  return finish(i, 'A', 'Low-rise block', r.floors, r.req, false,
+    t === null ? 'No low-rise footprint satisfies the open-space and FAR rules on this plot.'
+      : held ? `Held below ${int(EXTRA_LARGE_M2)} m²: at that size MR 33 applies even under 23 m (wider road, 6 m clearances, 30% open plot).` : undefined)
 }
 
 // ---------- Design B: podium + stepped tower (DEC-020, DEC-023) ----------
@@ -248,8 +254,11 @@ function finish(i: DesignInput, id: 'A' | 'B', name: string, floors: Floor[], re
   const covered = floors[0]?.area ?? 0
   const open = plotArea - covered
   const largest = floors.reduce((m, f) => Math.max(m, f.area), 0)
-  const highRise = height >= HIGH_RISE_M
-  const fullReq = floors.length ? openRequirement(i, gfa, largest, highRise) : req
+  // MR 33 applies to a high-rise (≥ 23 m) or an extra-large building (≥ 10,000 m²)
+  const mr33 = height >= HIGH_RISE_M || gfa >= EXTRA_LARGE_M2
+  const fullReq = floors.length ? openRequirement(i, gfa, largest, mr33 || tower) : req
+  const built = floors.length > 0
+  const byEnvelope = built ? 'met by the envelope' : 'not built'
   const osrOpen = (rules.zone.osrPct / 100) * gfa
   const permeableRequired = rules.zone.permeableShareOfOpen * osrOpen
   const farUsed = gfa / plotArea
@@ -258,18 +267,23 @@ function finish(i: DesignInput, id: 'A' | 'B', name: string, floors: Floor[], re
     { id: 'far', label: 'Floor area within FAR', clause: `${rules.zone.clause}(๑)`, required: `≤ ${int(rules.maxGfa)} m²`, actual: `${int(gfa)} m² (FAR ${farUsed.toFixed(2)})`, pass: gfa <= rules.maxGfa + 0.5 },
     { id: 'open', label: 'Open space', clause: fullReq.binding, required: `≥ ${int(fullReq.value)} m²`, actual: `${int(open)} m²`, pass: floors.length > 0 && open + 0.5 >= fullReq.value },
     { id: 'perm', label: 'Permeable planted area', clause: `${rules.zone.clause}(๒)`, required: `≥ ${int(permeableRequired)} m²`, actual: `${int(open)} m² open available`, pass: open >= permeableRequired },
-    { id: 'road', label: 'Road setback', clause: tower ? 'MR 33 ข้อ ๔' : 'MR 55 ข้อ ๔๑', required: `≥ ${fmt(tower ? rules.road.highRise : rules.road.lowRise)} m`, actual: 'met by the envelope', pass: floors.length > 0 },
-    { id: 'side', label: tower ? 'Clearance from boundaries' : 'Side and rear setback', clause: tower ? 'MR 33 ข้อ ๔' : 'MR 55 ข้อ ๕๐', required: `≥ ${tower ? 6 : 3} m`, actual: 'met by the envelope', pass: floors.length > 0 },
-    { id: 'plane', label: '2:1 height plane', clause: 'MR 55 ข้อ ๔๔', required: `h ≤ 2 × (${fmt(roadWidthM)} + d)`, actual: 'every floor inside the plane', pass: floors.length > 0 },
+    { id: 'road', label: 'Road setback', clause: tower ? 'MR 33 ข้อ ๔' : 'MR 55 ข้อ ๔๑', required: `≥ ${fmt(tower ? rules.road.highRise : rules.road.lowRise)} m`, actual: byEnvelope, pass: built },
+    { id: 'side', label: tower ? 'Clearance from boundaries' : 'Side and rear setback', clause: tower ? 'MR 33 ข้อ ๔' : 'MR 55 ข้อ ๕๐', required: `≥ ${tower ? 6 : 3} m`, actual: byEnvelope, pass: built },
+    { id: 'plane', label: '2:1 height plane', clause: 'MR 55 ข้อ ๔๔', required: `h ≤ 2 × (${fmt(roadWidthM)} + d)`, actual: built ? 'every floor inside the plane' : 'not built', pass: built },
   ]
   if (tower) {
     const roadNeed = gfa > MR33_BIG_GFA ? 18 : 10
     c.push({ id: 'hr-road', label: 'High-rise road access', clause: 'MR 33 ข้อ ๒', required: `road ≥ ${roadNeed} m, frontage ≥ 12 m`, actual: `road ${fmt(roadWidthM)} m, frontage ${fmt(frontageM)} m`, pass: roadWidthM >= roadNeed && frontageM >= 12 })
     c.push({ id: 'hr-far', label: 'High-rise FAR cap', clause: 'MR 33 ข้อ ๕', required: '≤ 10 : 1', actual: farUsed.toFixed(2), pass: farUsed <= 10 })
   } else {
-    c.push({ id: 'h23', label: 'Stays below the high-rise line', clause: 'Building Control Act s.4 (23 m)', required: '< 23 m', actual: `${fmt(height)} m`, pass: height < HIGH_RISE_M && floors.length > 0 })
+    c.push({ id: 'h23', label: 'Stays outside MR 33', clause: 'Building Control Act s.4 · MR 33 ข้อ ๑', required: `< 23 m and < ${int(EXTRA_LARGE_M2)} m²`, actual: built ? `${fmt(height)} m, ${int(gfa)} m²` : 'not built', pass: built && !mr33 })
   }
-  const pass = c.every((x) => x.pass)
+  // nothing built: rows that judge the building can't be assessed, so show one row saying why instead
+  const checklist = built ? c : [
+    { id: 'built', label: 'A buildable footprint', clause: note ? 'see the note above' : 'setbacks and open space', required: 'at least one floor', actual: 'none', pass: false },
+    ...c.filter((x) => x.id === 'hr-road' && !x.pass),
+  ]
+  const pass = built && c.every((x) => x.pass)
   const towerFloors = floors.filter((f) => f.kind === 'tower').length
   const hasPenthouse = floors.some((f) => f.kind === 'penthouse')
   const podiumFloors = floors.length - towerFloors - (hasPenthouse ? 1 : 0)
@@ -278,6 +292,6 @@ function finish(i: DesignInput, id: 'A' | 'B', name: string, floors: Floor[], re
     : 'Not buildable'
   return {
     id, name, summary, floors, gfa, height, farUsed, covered, open,
-    openRequired: fullReq.value, openBinding: fullReq.binding, permeableRequired, checklist: c, pass, note,
+    openRequired: fullReq.value, openBinding: fullReq.binding, permeableRequired, checklist, pass, note,
   }
 }

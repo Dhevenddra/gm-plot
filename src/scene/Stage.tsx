@@ -102,12 +102,12 @@ function Massing({ a, id }: { a: Analysis; id: 'A' | 'B' }) {
 
 function HeightLabel({ a, id }: { a: Analysis; id: 'A' | 'B' }) {
   const d = a.designs.find((x) => x.id === id)!
-  if (!d.floors.length) return null
+  // stays mounted (drei <Html> unmounting mid-render throws removeChild); hidden when nothing is built
   const top = d.floors[d.floors.length - 1]
-  const [cx, cy] = centroid(top.poly[0][0])
+  const [cx, cy] = top ? centroid(top.poly[0][0]) : [0, 0]
   return (
-    <Html position={planToWorld(cx, cy, top.z1 + 3)} center distanceFactor={140} zIndexRange={[5, 0]}>
-      <div className="glass whitespace-nowrap rounded-pill px-2.5 py-1 text-micro font-semibold text-ink">{d.height.toFixed(1)} m</div>
+    <Html position={planToWorld(cx, cy, top ? top.z1 + 3 : 0)} center distanceFactor={140} zIndexRange={[5, 0]}>
+      <div className={`glass whitespace-nowrap rounded-pill px-2.5 py-1 text-micro font-semibold text-ink ${top ? '' : 'hidden'}`}>{d.height.toFixed(1)} m</div>
     </Html>
   )
 }
@@ -132,6 +132,7 @@ export function Stage({ analysis, selected, roadWidth }: { analysis: Analysis | 
     const ctl = controls.current
     if (!ctl || !analysis) return
     const delta = target.clone().sub(ctl.target)
+    delta.y = 0 // follow the plot in plan only; a road-width change must not move the camera
     if (first.current) {
       first.current = false
     } else if (delta.length() > 25) {

@@ -62,14 +62,21 @@ export const useApp = create<AppState>((set, get) => ({
     const plot = get().plot
     if (plot.length <= 3) return
     const re = get().roadEdge
-    set({ plot: plot.filter((_, k) => k !== i), roadEdge: Math.max(0, re >= i ? re - 1 : re) % (plot.length - 1) })
+    // removing corner i merges edges i-1 and i; for i = 0 the merged edge is the new last one
+    const next = i === 0 ? (re === 0 ? plot.length - 2 : re - 1) : re >= i ? re - 1 : re
+    set({ plot: plot.filter((_, k) => k !== i), roadEdge: next })
   },
   setRoadEdge: (roadEdge) => set({ roadEdge }),
   setRoadWidth: (roadWidthM) => set({ roadWidthM }),
   setType: (type) => set({ type }),
   select: (selected) => set({ selected }),
   startDrawing: () => set({ drawing: true, draft: [] }),
-  addDraftPoint: (p) => set({ draft: [...get().draft, p] }),
+  addDraftPoint: (p) => {
+    const d = get().draft, q = d[d.length - 1]
+    // a double-click lands twice on (almost) the same spot: ignore points within ~0.5 m of the last one
+    if (q && Math.abs(p[0] - q[0]) < 5e-6 && Math.abs(p[1] - q[1]) < 5e-6) return
+    set({ draft: [...d, p] })
+  },
   finishDrawing: () => {
     const d = get().draft
     if (d.length >= 3) set({ plot: d, roadEdge: 0, drawing: false, draft: [] })

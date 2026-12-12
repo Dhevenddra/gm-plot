@@ -158,3 +158,32 @@ describe('invariants', () => {
     expect(a.ms).toBeLessThan(400)
   })
 })
+
+describe('MR 33 also applies by floor area (≥ 10,000 m²), not only by height', () => {
+  const LOT: Ring = [[-20.3, 38.4], [-30.2, -20.6], [-2.7, -25.5], [5.7, -27.0], [1.8, -50.8], [18.6, -54.3], [35.4, 35.4]]
+  it.each([['demo lot, 5 m road', LOT, 5, 5], ['demo lot, 8 m road', LOT, 8, 5], ['demo lot, 18 m road', LOT, 18, 5],
+    ['120 × 120 m, 12 m road', [[0, 0], [120, 0], [120, 120], [0, 120]] as Ring, 12, 0]] as const)('%s: design A stays below 10,000 m² and 23 m', (_n, ring, road, edge) => {
+    const A = run(ring as Ring, road, edge).designs[0]
+    expect(A.gfa).toBeLessThan(10_000)
+    expect(A.height).toBeLessThan(23)
+    expect(A.checklist.find((c) => c.id === 'h23')!.pass).toBe(true)
+  })
+  it('a large plot holds A just under the line and says why', () => {
+    const A = run([[0, 0], [120, 0], [120, 120], [0, 120]], 12, 0).designs[0]
+    expect(A.gfa).toBeGreaterThan(9_000)
+    expect(A.note).toMatch(/10,000/)
+    expect(A.pass).toBe(true)
+  })
+  it('the reference plot R (A well under 10,000 m²) is not held', () => {
+    const A = run(R).designs[0]
+    expect(A.note ?? '').not.toMatch(/10,000/)
+  })
+})
+
+describe('a repeated corner does not move the road edge', () => {
+  it('duplicate of corner 2 keeps the same frontage', () => {
+    const LOT: Ring = [[-20.3, 38.4], [-30.2, -20.6], [-2.7, -25.5], [5.7, -27.0], [1.8, -50.8], [18.6, -54.3], [35.4, 35.4]]
+    const dup: Ring = [...LOT.slice(0, 3), LOT[2], ...LOT.slice(3)]
+    expect(run(dup, 18, 6).frontage).toBeCloseTo(run(LOT, 18, 5).frontage, 6)
+  })
+})
