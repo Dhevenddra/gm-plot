@@ -159,3 +159,10 @@ Never edit an old entry's call. If a decision changes, add a new entry and mark 
 - Context: each design must maximise floor area while meeting FAR and the binding open-space rule; feasibility is not monotone (a large inset empties the plate).
 - Call: A = low-rise floors (< 23 m) on the low-rise footprint, uniformly inset until open space and FAR pass. B = a 3-floor podium on the 6 m high-rise footprint + a tower plate (~35% of the plot, 350–1,400 m²), stacked until FAR, the height plane, or a 60% plate cut stops it. The smallest feasible inset is found by a 1 m scan, then bisection.
 - Revisit if: a stepped tower (upper setbacks following the plane) is needed to reach full FAR on deep plots.
+
+## DEC-021 — Google Photorealistic tiles: placement, street level, flattening
+- When: T+03:05 (Sat 15:57 IST) · Status: CONFIRMED (Dhevenddra asked for the feature)
+- Context: the brief wants the envelope on the real 3D site. DEC-014 chose 3d-tiles-renderer + Google tiles; this records how they are placed.
+- Call: `ReorientationPlugin` at ORIGIN (its frame is X west / Z north), inside a group turned 180° so it matches ours (x east, −z north). Google heights are ellipsoidal, so street level (~28 m below the ellipsoid here, the geoid offset) is found by raycasting a 240 m grid and taking the 15th-percentile hit, then the tiles are shifted so the street is y = 0. `TileFlatteningPlugin` presses the plot (+2 m) flat so existing buildings don't poke through the proposal. Default LOD (Google's recommended settings); Draco decoder served from /draco. A "Real site / Plain" toggle keeps the studio view; with no key the plain view is used.
+- Why: puts our massing on the true street level without a terrain service, and works for any plot the user draws.
+- Revisit if: plots on slopes (Bangkok is flat) or the street-level heuristic misfires next to large podiums.

@@ -1,21 +1,21 @@
 # PROGRESS — one screen, overwritten each checkpoint
 
-**Phase:** Vertical slice live (T+~2:15). Deadline Mon 14 Dec 12:52 IST.
+**Phase:** Real 3D site live (T+~3:10). Deadline Mon 14 Dec 12:52 IST.
 **Live URL:** https://gm-plot-feasibility.vercel.app
-**Repo:** github.com/Dhevenddra/gm-plot (private), main @ 212b1f5
+**Repo:** github.com/Dhevenddra/gm-plot (private)
 **Receipt:** —
 
-## Now
-- Vertical slice works end to end on the live URL: draw/edit plot on map → pick road edge + width + type
-  → rules with clauses → stepped 3D envelope → Design A (low-rise) and B (podium + tower) with checklists.
-- 17 domain checks pass (vitest). DEC-019 (geometry) and DEC-020 (design fitting) logged.
+## Done
+- Vertical slice: map plot editor → rules with clauses → stepped envelope → designs A/B with checklists (17 checks).
+- Google Photorealistic 3D tiles under the plot: placed at ORIGIN, street-level alignment, plot flattened,
+  Real site / Plain toggle, attribution (DEC-021). Maps key in Vercel env (encrypted), referrer-restricted.
+- Security: allowlist tightened (npm install / curl now ask), .env* and secrets reads denied.
 
 ## Next (each via /feature)
-1. Real 3D site: Google Photorealistic tiles + flattening (VITE_GOOGLE_MAPS_KEY into Vercel env).
-2. Design B reaching full FAR on deep plots (stepped tower following the plane).
-3. Explain view (per-floor GFA, binding rule highlight), shareable URL state, parking.
-4. Bundle split (2.4 MB main chunk), mobile layout.
+1. Move the demo plot onto a real lot that fronts a real soi (today its road strip crosses a tower); verify its zone (R2).
+2. Design B to full FAR on deep plots (stepped tower following the plane).
+3. Explain view, shareable URL state, parking; bundle split; mobile layout.
 
 ## Risks
-- Demo-site zone ย.10 unverified (R2) — labelled "assumed" in the UI.
-- Bangkok ordinance B.E. 2544 not read.
+- Demo-site zone ย.10 unverified (R2). Ordinance B.E. 2544 not read.
+- Tiles cost: Google Map Tiles API billing; key restricted to the site + localhost.

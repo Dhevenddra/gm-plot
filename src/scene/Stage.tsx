@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { Canvas } from '@react-three/fiber'
 import { ContactShadows, Edges, Grid, Html, Line, OrbitControls } from '@react-three/drei'
@@ -7,6 +7,7 @@ import { scene, color } from '../../design/tokens'
 import type { Analysis } from '../domain/analyze'
 import { centroid, inwardNormal } from '../domain/geom'
 import { flatShape, planToWorld, stack } from './geometry'
+import { GOOGLE_KEY, GoogleTiles, type TilesStatus } from './GoogleTiles'
 
 function useDisposable<T extends THREE.BufferGeometry | null>(make: () => T, deps: unknown[]): T {
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -15,20 +16,22 @@ function useDisposable<T extends THREE.BufferGeometry | null>(make: () => T, dep
   return g
 }
 
-function Plot({ a }: { a: Analysis }) {
+function Plot({ a, fill: showFill = true }: { a: Analysis; fill?: boolean }) {
   const fill = useDisposable(() => flatShape(a.ring, 0.03), [a.ring])
   const pts = useMemo(() => [...a.ring, a.ring[0]].map(([x, y]) => planToWorld(x, y, 0.06)), [a.ring])
   return (
     <group>
-      <mesh geometry={fill} receiveShadow>
-        <meshStandardMaterial color={scene.slab} roughness={1} />
-      </mesh>
-      <Line points={pts} color={color.ink} lineWidth={1.5} />
+      {showFill && (
+        <mesh geometry={fill} receiveShadow>
+          <meshStandardMaterial color={scene.slab} roughness={1} />
+        </mesh>
+      )}
+      <Line points={pts} color={showFill ? color.ink : '#FFFFFF'} lineWidth={showFill ? 1.5 : 2.5} />
     </group>
   )
 }
 
-function Road({ a, width }: { a: Analysis; width: number }) {
+function Road({ a, width, overlay = false }: { a: Analysis; width: number; overlay?: boolean }) {
   const geo = useDisposable(() => {
     const p = a.ring[a.roadEdge], q = a.ring[(a.roadEdge + 1) % a.ring.length]
     const n = inwardNormal(a.ring, a.roadEdge)
@@ -44,7 +47,7 @@ function Road({ a, width }: { a: Analysis; width: number }) {
   }, [a.ring, a.roadEdge, width])
   return (
     <mesh geometry={geo} receiveShadow>
-      <meshStandardMaterial color="#D3DCDF" roughness={1} side={THREE.DoubleSide} />
+      <meshStandardMaterial color={overlay ? color.accent : '#D3DCDF'} roughness={1} side={THREE.DoubleSide} transparent={overlay} opacity={overlay ? 0.35 : 1} depthWrite={!overlay} />
     </mesh>
   )
 }
@@ -97,6 +100,8 @@ function HeightLabel({ a, id }: { a: Analysis; id: 'A' | 'B' }) {
 const INITIAL_TARGET: [number, number, number] = [4, 32, -2]
 
 export function Stage({ analysis, selected, roadWidth }: { analysis: Analysis | null; selected: 'A' | 'B'; roadWidth: number }) {
+  const [site3d, setSite3d] = useState(!!GOOGLE_KEY)
+  const [tilesStatus, setTilesStatus] = useState<TilesStatus | null>(null)
   const { light } = scene
   const controls = useRef<OrbitControlsImpl>(null)
   const c = analysis ? centroid(analysis.ring) : ([0, 0] as [number, number])
@@ -118,6 +123,7 @@ export function Stage({ analysis, selected, roadWidth }: { analysis: Analysis | 
   }, [target, analysis, maxH])
 
   return (
+    <div className="relative h-full w-full">
     <Canvas
       shadows
       dpr={[1, 2]}
@@ -140,22 +146,43 @@ export function Stage({ analysis, selected, roadWidth }: { analysis: Analysis | 
         shadow-camera-bottom={-120}
         shadow-camera-far={400}
       />
+      {site3d && analysis && <GoogleTiles plot={analysis.ring} onStatus={setTilesStatus} />}
+      {!site3d && (
+      <>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[4000, 4000]} />
         <meshStandardMaterial color={scene.ground} roughness={1} />
       </mesh>
       <Grid position={[0, 0.01, 0]} args={[600, 600]} cellSize={1} sectionSize={10} cellColor="#D9E4E6" sectionColor="#C3D1D4" cellThickness={0.4} sectionThickness={0.7} fadeDistance={420} fadeStrength={1.5} infiniteGrid />
+      </>
+      )}
       {analysis && (
         <>
-          <Road a={analysis} width={roadWidth} />
-          <Plot a={analysis} />
+          <Road a={analysis} width={roadWidth} overlay={site3d} />
+          <Plot a={analysis} fill={!site3d} />
           <Massing a={analysis} id={selected} />
           <EnvelopeVolume a={analysis} />
           <HeightLabel a={analysis} id={selected} />
         </>
       )}
-      <ContactShadows position={[c[0], 0.04, -c[1]]} scale={220} opacity={scene.contactShadow.opacity} blur={scene.contactShadow.blur} far={80} />
+      {!site3d && <ContactShadows position={[c[0], 0.04, -c[1]]} scale={220} opacity={scene.contactShadow.opacity} blur={scene.contactShadow.blur} far={80} />}
       <OrbitControls ref={controls} makeDefault enableDamping target={INITIAL_TARGET} maxPolarAngle={Math.PI / 2 - 0.05} minDistance={25} maxDistance={900} />
     </Canvas>
+      {GOOGLE_KEY && (
+        <div className="pointer-events-auto absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-pill bg-surface/90 p-1 shadow-soft backdrop-blur">
+          {[{ v: true, label: 'Real site' }, { v: false, label: 'Plain' }].map((o) => (
+            <button key={o.label} type="button" onClick={() => setSite3d(o.v)}
+              className={`rounded-pill px-3 py-1 text-small font-medium transition-colors duration-150 ${site3d === o.v ? 'bg-ink text-ink-inverse' : 'text-ink-2 hover:text-ink'}`}>
+              {o.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {site3d && (
+        <div className="pointer-events-none absolute bottom-1 left-1/2 z-10 max-w-[40%] -translate-x-1/2 truncate text-center text-[10px] text-white [text-shadow:0_1px_2px_rgba(0,0,0,.6)]">
+          Google{tilesStatus?.attributions ? ` · ${tilesStatus.attributions}` : ''}
+        </div>
+      )}
+    </div>
   )
 }

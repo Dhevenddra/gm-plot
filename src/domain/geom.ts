@@ -140,6 +140,13 @@ function capsulesPaths(rings: Ring[], dist: (ringIdx: number, edge: number) => n
   return caps
 }
 
+/** Grow a ring outward by d metres (union with edge capsules). */
+export function grow(ring: Ring, d: number): MultiPolygon {
+  const caps = capsulesPaths([ring], () => d)
+  caps.push(ringToPath(ring, true))
+  return fromPaths(Clipper.Union(caps, undefined, FillRule.NonZero))
+}
+
 /** Remove everything within distance d[i] of edge i of `ring` (per-edge setbacks, exact distance). */
 export function setbackFootprint(ring: Ring, distances: number[]): MultiPolygon {
   const caps = capsulesPaths([ring], (_, i) => distances[i])
